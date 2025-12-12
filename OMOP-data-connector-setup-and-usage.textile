@@ -1,0 +1,16 @@
+<h1> Prerequisites </h1>
+1. Create Census API Key (required for pulling zipcode level SDoH features)
+2. SQL scripts to be executed before running "data_connector_omop.py" file.
+
+<h2>Guide for Census API key setup</h2>
+Link: https://api.census.gov/data/key_signup.html
+Use the above link to create an account and to get the key which needs to be added in "census_key" variable in omop_config.py file.
+
+<h2> Running OMOP data connector file in default setting. </h2>
+Run the "omop_data_connector.bat" file to run the code in default settings. (create dataset to be used for prediction using Boruta features)
+
+<h2> Modifying the OMOP data connector configuration </h2>
+coming soon...
+
+
+
