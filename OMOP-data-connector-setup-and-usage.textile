@@ -1,97 +1,177 @@
-OMOP Data Connector - Docker Setup & Usage Guide
-================================================
+<h1>OMOP Data Connector: Docker Setup &amp; Usage Guide</h1>
 
-PREREQUISITES
--------------
-1. Census API Key (Required)
-   - To access zipcode-level Social Determinants of Health (SDoH) features, you must request an API key from the U.S. Census Bureau.
-   - Get your key here: https://api.census.gov/data/key_signup.html
+<h2>Prerequisites</h2>
+<ol>
+  <li>
+    <b>Census API Key (Required)</b><br>
+    To access zipcode-level Social Determinants of Health (SDoH) features, you must request an API key from the U.S. Census Bureau.<br>
+    <b>Sign up for your key here:</b> 
+    <a href="https://api.census.gov/data/key_signup.html">https://api.census.gov/data/key_signup.html</a>
+  </li>
+  <li>
+    <b>SQL Scripts</b><br>
+    Be sure to run any prerequisite SQL scripts for data extraction and formatting <b>before</b> using <code>data_connector.py</code>.<br>
+    Check your project documentation for which scripts to run and their requirements.
+  </li>
+</ol>
 
-2. SQL Scripts
-   - Make sure all prerequisite SQL scripts (for data extraction/formatting) are executed BEFORE running the data_connector.py script.
-   - Check your project documentation for which scripts to run and their requirements.
+<hr>
 
+<h2>How to Use the Dockerized OMOP Data Connector</h2>
 
-HOW TO USE THE DOCKERIZED OMOP DATA CONNECTOR
-=============================================
+<p>This guide works on <b>Windows, Linux, and macOS</b>.<br>
+All dependencies are handled in Docker.</p>
 
-The following instructions work on Windows, Linux, and macOS.
-You only need Docker installed: https://docs.docker.com/get-docker/
+<h3>1. Prepare Your Files</h3>
+<ul>
+<li>Place your OMOP input data in a local folder, e.g. <code>./data/input/</code></li>
+<li>Put your <code>requirements.txt</code> and all Python scripts (including <code>data_connector.py</code>) together in one folder.</li>
+</ul>
 
---------------------------------------------------------------
-1. Prepare Your Files
---------------------------------------------------------------
-- Place your OMOP input data in a local folder, e.g. ./data/input/
-- Ensure your requirements.txt and all Python scripts including data_connector.py are in one folder.
+<h3>2. Build the Docker Image</h3>
+<pre>
+docker build -t omop-connector .
+</pre>
+<p>Run this from the folder with your Dockerfile, requirements.txt, and scripts.</p>
 
---------------------------------------------------------------
-2. Build the Docker Image
---------------------------------------------------------------
-Open your terminal and navigate to your project folder containing the Dockerfile, requirements.txt, and scripts.
+<h3>3. Run the Docker Container</h3>
+<p>
+Mount your data folder from your host to <code>/app/data/input</code> in the container.<br>
+All arguments are set from the command line.
+</p>
 
-    docker build -t omop-connector .
+<b>Syntax:</b>
+<pre>
+docker run --rm -v &lt;host_data_folder&gt;:/app/data/input omop-connector \
+    --data_folder data/input/ \
+    --census_api_key YOUR_CENSUS_API_KEY
+    [other arguments...]
+</pre>
 
---------------------------------------------------------------
-3. Run the Docker Container
---------------------------------------------------------------
-You may set all arguments from the Docker command line.
-Mount your local data/input folder to /app/data/input inside the container.
+<b>Example for Windows (PowerShell/CMD):</b>
+<pre>
+docker run --rm -v %cd%\data\input:/app/data/input omop-connector ^
+    --data_folder data/input/ ^
+    --census_api_key &lt;your_census_api_key&gt;
+</pre>
 
-(SYNTAX)
-    docker run --rm -v <host_data_folder>:/app/data/input omop-connector \
-        --data_folder data/input/ \
-        --census_api_key YOUR_CENSUS_API_KEY
-        [other arguments...]
+<b>Example for Linux/macOS:</b>
+<pre>
+docker run --rm -v "$(pwd)/data/input":/app/data/input omop-connector \
+    --data_folder data/input/ \
+    --census_api_key &lt;your_census_api_key&gt;
+</pre>
 
-EXAMPLE for Windows (PowerShell/CMD):
-    docker run --rm -v %cd%\data\input:/app/data/input omop-connector ^
-        --data_folder data/input/ ^
-        --census_api_key <your_census_api_key>
+<hr>
 
-EXAMPLE for Linux/macOS:
-    docker run --rm -v "$(pwd)/data/input":/app/data/input omop-connector \
-        --data_folder data/input/ \
-        --census_api_key <your_census_api_key>
+<h2>Command-line Arguments</h2>
 
-(Replace <your_census_api_key> and path as appropriate.)
+<b>Required:</b>
+<table>
+  <tr>
+    <th>Argument</th>
+    <th>Description</th>
+  </tr>
+  <tr>
+    <td><code>--data_folder</code></td>
+    <td>Path to the input folder containing all OMOP files</td>
+  </tr>
+  <tr>
+    <td><code>--census_api_key</code></td>
+    <td>Your U.S. Census API key</td>
+  </tr>
+</table>
+<br>
 
+<b>Optional:</b>
+<table>
+  <tr>
+    <th>Argument</th>
+    <th>Type / Choices</th>
+    <th>Default</th>
+    <th>Description</th>
+  </tr>
+  <tr>
+    <td><code>--use_lab_results_aggregation</code></td>
+    <td>boolean</td>
+    <td>True</td>
+    <td>Aggregate lab results by median after unit harmonization</td>
+  </tr>
+  <tr>
+    <td><code>--medication_transformation</code></td>
+    <td>rxcui_api | api</td>
+    <td>rxcui_api</td>
+    <td>Medication transformation method</td>
+  </tr>
+  <tr>
+    <td><code>--input_file_format</code></td>
+    <td>csv | parquet</td>
+    <td>parquet</td>
+    <td>Input file format for OMOP data</td>
+  </tr>
+  <tr>
+    <td><code>--use_bmi_bp_aggregation</code></td>
+    <td>boolean</td>
+    <td>True</td>
+    <td>Aggregate BMI and BP by median</td>
+  </tr>
+  <tr>
+    <td><code>--output_before_joining</code></td>
+    <td>boolean</td>
+    <td>False</td>
+    <td>Save individual transformed datasets</td>
+  </tr>
+  <tr>
+    <td><code>--missing_numerical_value_negative_10</code></td>
+    <td>boolean</td>
+    <td>False</td>
+    <td>Set missing numeric values to -10</td>
+  </tr>
+  <tr>
+    <td><code>--retrieve_sdoh_cvs</code></td>
+    <td>boolean</td>
+    <td>False</td>
+    <td>Pull zipcode-level SDoH from ACS if CSV is not available</td>
+  </tr>
+  <tr>
+    <td><code>--apply_unit_standardizer_lab_results</code></td>
+    <td>boolean</td>
+    <td>False</td>
+    <td>Remove invalid lab units through unit standardization</td>
+  </tr>
+  <tr>
+    <td><code>--output_file_format</code></td>
+    <td>parquet | csv</td>
+    <td>parquet</td>
+    <td>Output file format for the processed dataset</td>
+  </tr>
+  <tr>
+    <td><code>--mode</code></td>
+    <td>predict | model</td>
+    <td>predict</td>
+    <td>Operation mode: "model" (training) or "predict" (inference)</td>
+  </tr>
+  <tr>
+    <td><code>--feature_set</code></td>
+    <td>Boruta | All</td>
+    <td>Boruta</td>
+    <td>Features to include in output</td>
+  </tr>
+  <tr>
+    <td><code>--verbose</code></td>
+    <td>boolean</td>
+    <td>False</td>
+    <td>Output progress at each step of the script</td>
+  </tr>
+</table>
 
-COMMAND LINE ARGUMENTS
-----------------------
-Boolean arguments accept: --flag (enable), --no-flag (disable).
+<p><b>Boolean flags:</b> use <code>--flag</code> to enable, <code>--no-flag</code> to disable (e.g., <code>--verbose</code> or <code>--no-verbose</code>).</p>
 
-Required:
-  --data_folder PATH           Path to OMOP files folder (e.g., data/input/)
-  --census_api_key KEY         Your Census API key
+<hr>
 
-Optional arguments:
-  --use_lab_results_aggregation / --no-use_lab_results_aggregation
-                              Aggregate lab results by median (default: enabled)
-  --medication_transformation rxcui_api|api
-                              Method for medication transformation (default: rxcui_api)
-  --input_file_format csv|parquet
-                              Input file format (default: parquet)
-  --use_bmi_bp_aggregation / --no-use_bmi_bp_aggregation
-                              Aggregate BMI and BP by median (default: enabled)
-  --output_before_joining / --no-output_before_joining
-                              Save intermediate transformed datasets (default: disabled)
-  --missing_numerical_value_negative_10 / --no-missing_numerical_value_negative_10
-                              Set missing numeric values to -10 (default: disabled)
-  --retrieve_sdoh_cvs / --no-retrieve_sdoh_cvs
-                              Pull zipcode-level SDoH from ACS (default: disabled)
-  --apply_unit_standardizer_lab_results / --no-apply_unit_standardizer_lab_results
-                              Remove invalid lab units (default: disabled)
-  --output_file_format parquet|csv
-                              Output file format (default: parquet)
-  --mode predict|model
-                              Processing mode (default: predict)
-  --feature_set Boruta|All
-                              Features to include: 'Boruta' or 'All' (default: Boruta)
-  --verbose / --no-verbose
-                              Enable verbose output (default: disabled)
+<h2>Example: Full Command</h2>
 
-EXAMPLE FULL COMMAND
------------------------
+<pre>
 docker run --rm -v "$(pwd)/data/input":/app/data/input omop-connector \
     --data_folder data/input/ \
     --input_file_format parquet \
@@ -101,15 +181,38 @@ docker run --rm -v "$(pwd)/data/input":/app/data/input omop-connector \
     --use_lab_results_aggregation \
     --use_bmi_bp_aggregation \
     --missing_numerical_value_negative_10 \
-    --census_api_key <your_census_api_key>
+    --census_api_key &lt;your_census_api_key&gt;
+</pre>
 
-(Booleans: default is enabled or disabled per argument; use --no-* to disable, e.g., --no-verbose)
+<p>
+Omit options to use their default. Booleans can be turned off with <code>--no-&lt;flag&gt;</code>.
+</p>
 
-NOTES
------
-- All outputs are written inside the container by default; mount an output folder (e.g., -v $(pwd)/output:/app/output)
-- Use --verbose for detailed logs.
-- For path or permission errors, check that all specified folders exist and are accessible by Docker.
-- If the Census API gives errors, ensure your key is valid and the argument is provided.
+<hr>
 
-------------------------------------------------------------------------
+<h2>Notes</h2>
+<ul>
+<li>
+All outputs are saved <i>inside the container</i> unless you mount an output directory (e.g., <code>-v $(pwd)/output:/app/output</code>) and set the script to write results there.
+</li>
+<li>
+Use <code>--verbose</code> to see more progress details.
+</li>
+<li>
+If you get file/path errors, check that the folders exist and Docker has access.
+</li>
+<li>
+If you experience Census API errors, ensure your key is valid and passed with <code>--census_api_key</code>.
+</li>
+</ul>
+
+<h2>Troubleshooting</h2>
+<ul>
+<li><b>File permission errors:</b> Make sure Docker can read/write to your mounted folders.</li>
+<li><b>Windows path issues:</b> Try using Unix slashes "/" or absolute paths if you experience problems.</li>
+<li><b>Census API errors:</b> Double-check your API key and its placement in your command.</li>
+</ul>
+
+<p>
+If you need adapted Docker run examples or specialized troubleshooting, ask in project discussions!
+</p>
